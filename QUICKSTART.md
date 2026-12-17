@@ -1,90 +1,52 @@
-# A reproducible first run
+# Checking EUR/BRL from a source checkout
 
-This hand-maintained guide complements the generated README. The package is not published to npm: install from a source checkout. This is an unofficial SDK, independent of the upstream API provider.
+The TypeScript package is unpublished. Start in the repository root with Node.js 24. The client needs no API key.
 
-## Install and test
-
-Use Node.js 24 and the committed lockfile:
+## Build and run the offline checks
 
 ```sh
-git clone https://github.com/MauricioTaguchi/frankfurter-sdk.git
-cd frankfurter-sdk
 npm ci --prefix ts
 npm test --prefix ts
 node scripts/quickstart-offline.cjs
+node --test scripts/check-rate-routes.cjs
 ```
 
-The package's pretest script builds the SDK. The last command imports that real build, checks an empty mock and then a synthetic BRL record. It rejects unexpected calls to fetch. Expected output:
+The first command downloads locked dependencies. The test command compiles the package into `ts/dist` and runs its suite. The offline example then checks an empty currency list and a single synthetic BRL record. It fails if the client calls `fetch`.
 
 ```text
 PASS: empty mock, seeded BRL record and zero network calls.
 ```
 
-A mock record is not an exchange-rate observation and does not establish live API availability. No credentials are required.
+The route tests cover a different problem. They exercise the HTTP code with an in-memory response and inspect the path and query string. This catches a client that sends `quote` where the API expects `quotes`, even if both calls return the same test data.
 
-## Equivalent offline usage
+## Check a request before sending it
 
-Run this from the repository root after building:
+This command prints the URL without contacting Frankfurter.
 
-```js
-const { FrankfurterSDK } = require('./ts/dist/FrankfurterSDK.js');
+```sh
+node --input-type=module <<'JS'
+import { FrankfurterSDK } from './ts/dist/FrankfurterSDK.js'
 
-async function main() {
-  const client = FrankfurterSDK.test({
-    entity: { currency: { BRL: { id: 'BRL', code: 'BRL' } } },
-  });
-  const currencies = await client.Currency().list();
-  console.log(currencies.map(currency => currency.data()));
-}
-
-main().catch(error => {
-  console.error(error);
-  process.exitCode = 1;
-});
+const client = new FrankfurterSDK()
+const request = await client.prepare({
+  path: '/rate/{base}/{quote}',
+  params: { base: 'EUR', quote: 'BRL' },
+  query: { date: '2026-10-01' },
+})
+console.log(request.url)
+JS
 ```
 
-The mock starts empty. Seed the records needed for each test rather than assuming that test mode contains real currencies.
+Expected URL: `https://api.frankfurter.dev/v2/rate/EUR/BRL?date=2026-10-01`.
 
-## Opt-in live check
+## Compare the historical rate with the live service
 
-The existing script exercises the generated entity methods against the public API:
+For the optional network check, run the following command from the same directory.
 
 ```sh
 node scripts/smoke-live.cjs
 ```
 
-It checks EUR/BRL for the historical date 2026-10-01, compares single-rate and filtered-list responses, reads currencies and validates an invalid-currency response. This requires network access, performs read-only requests and exits nonzero on failure. It does not retrieve today's rate. Do not assert a permanently fixed currency count or exchange-rate value.
+It requests the EUR/BRL rate for 1 October 2026 and checks that the filtered list contains exactly one matching rate. It also checks for a nonempty currency catalogue and an error on an invalid currency code. The script makes four read-only requests. It deliberately avoids hard-coding the exchange rate or the number of currencies available.
 
-The example uses concrete values rather than generated placeholders:
-
-```js
-const { FrankfurterSDK } = require('./ts/dist/FrankfurterSDK.js');
-
-async function main() {
-  const client = new FrankfurterSDK();
-  const rate = await client.Rate().load({
-    base: 'EUR', quote: 'BRL', date: '2026-10-01',
-  });
-  console.log(rate.data());
-}
-
-main().catch(error => {
-  console.error(error);
-  process.exitCode = 1;
-});
-```
-
-## Evidence and maintenance
-
-Compilation, mocked behavior and live integration are different checks. Read the actual workflow result before claiming success. Historical observations in VERIFICATION.md are not a new test run.
-
-The companion workflow installs locked dependencies, runs the existing suite and executes the offline example. It does not call the live API or publish a package.
-
-The ts directory is generated output. This guide and the script deliberately live outside it. Fixing the generator's placeholders requires a change to its model, templates or components, followed by regeneration; this companion does not claim to make that upstream fix.
-
-## Troubleshooting
-
-- Missing ts/dist/FrankfurterSDK.js: run npm ci --prefix ts and npm test --prefix ts first.
-- Empty mock list: seed the records your example needs.
-- Installation failure: check Node version and registry access; do not delete the lockfile to hide a mismatch.
-- A live failure: retain the error and distinguish network availability from client behavior. Do not disable TLS verification.
+If Node cannot find `ts/dist/FrankfurterSDK.js`, rebuild with `npm run build --prefix ts`. If the network check fails, compare the URL and status with the offline results before changing the client. The [verification notes](VERIFICATION.md) record the original run.

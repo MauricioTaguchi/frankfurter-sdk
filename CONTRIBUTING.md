@@ -10,7 +10,9 @@ Before changing runtime code, add a regression test that fails for the reported 
 
 ## Generated code boundary
 
-`ts/` is generated output. For generated behavior, update the appropriate model, template or component under `.sdk/`, regenerate according to [AGENTS.md](AGENTS.md), review the diff and rerun tests. Do not hand-edit generated output and call it a durable generator fix. The hand-maintained quickstart and scripts remain outside that output.
+`ts/` is generated output. For generated behavior, update the appropriate model, template or component under `.sdk/`, regenerate according to [AGENTS.md](AGENTS.md), review the diff and rerun tests. Do not hand-edit generated output and call it a durable generator fix. The quickstart and the offline checks live outside that output.
+
+Edit the two README sources in [the guide templates](.sdk/tm/guides/). The last step of `npm run generate` in `.sdk/` runs [the TypeScript finishing step](.sdk/build/finish-ts.js). It copies both guides, inserts path examples from the OpenAPI document into the reference and limits the coverage ignore rule to the report at the package root. A recursive rule would hide the tests for the API entity named Coverage. Use the full generation command before submitting changes, since the file watcher only rebuilds the model.
 
 ## Offline checks
 
@@ -20,6 +22,7 @@ With Node.js 24, from the repository root:
 npm ci --prefix ts
 npm test --prefix ts
 node scripts/quickstart-offline.cjs
+node --test scripts/check-rate-routes.cjs
 ```
 
 The quickstart uses the compiled SDK and synthetic fixtures. Unexpected fetch calls fail it. The read-only Quickstart verification workflow runs for relevant changes and on main. Read its actual result; an old green run does not validate a new commit.
