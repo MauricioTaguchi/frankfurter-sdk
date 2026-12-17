@@ -1,7 +1,9 @@
-# Frankfurter SDK: developer experience report
+# Evaluating the Frankfurter TypeScript SDK
 
 Date: 16 October 2026  
 Author: Maurício Taguchi
+
+This report records the original build. The [current first-run guide](QUICKSTART.md) includes the route checks I added later. The README examples now use valid currency codes.
 
 ## Scope and result
 
@@ -29,7 +31,7 @@ Four live SDK calls passed: loading a historical EUR/BRL rate, checking the equi
 
 The scope was one language target, the generated tests and four real read/error requests. Other languages, provider-specific endpoints, coverage data, large time series, retries and throughput were not tested. No npm release was made. The generated source, model and MIT license are included for publication in my own repository.
 
-The logs record automated execution; they do not measure human working time. Any manual review should remain within the requested 30-minute human-work limit. Further feature work was left outside this mini task.
+The [verification notes](VERIFICATION.md) include the exact versions and the output from that run.
 
 ## References
 

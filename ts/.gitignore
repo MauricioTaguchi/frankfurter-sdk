@@ -10,7 +10,7 @@ node_modules/
 *.tsbuildinfo
 
 # Coverage
-coverage/
+/coverage/
 
 # Logs
 *.log
