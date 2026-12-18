@@ -20,7 +20,7 @@ import type {
   ProviderListMatch,
 } from '../FrankfurterTypes'
 
-class ProviderEntity extends FrankfurterEntityBase<Provider> {
+class ProviderEntity extends FrankfurterEntityBase<Provider, ProviderLoadMatch & ProviderListMatch> {
 
   constructor(client: FrankfurterSDK, entopts: any) {
     super(client, entopts)

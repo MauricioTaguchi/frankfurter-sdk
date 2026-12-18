@@ -72,6 +72,7 @@ const Entity = cmp(function Entity(props: any) {
           SdkName: model.const.Name,
           EntityName: entity.Name,
           EntityDataType: dataType,
+          EntityMatchType: typeNames.slice(1).join(' & ') || dataType,
 
           EntyClass: cls,
 

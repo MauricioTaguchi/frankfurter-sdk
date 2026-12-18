@@ -20,7 +20,7 @@ import type {
   RateListMatch,
 } from '../FrankfurterTypes'
 
-class RateEntity extends FrankfurterEntityBase<Rate> {
+class RateEntity extends FrankfurterEntityBase<Rate, RateLoadMatch & RateListMatch> {
 
   constructor(client: FrankfurterSDK, entopts: any) {
     super(client, entopts)

@@ -15,6 +15,18 @@ const BASE = 'http://definition.test';
 const RAW_TEXT = 'definition-test-body';
 const RAW_BYTES = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0xff]);
 async function runDefinitionPoint(SDK, point) {
+    // The OpenAPI examples list every query argument. A single day and a
+    // date range are mutually exclusive, so exercise both legal requests.
+    if (point.entity === 'rate' && point.select.date && point.select.from) {
+        for (const omit of [['date'], ['from', 'to', 'group']]) {
+            const select = { ...point.select };
+            for (const name of omit)
+                delete select[name];
+            const queryArgs = point.queryArgs?.filter(arg => !omit.includes(arg.name));
+            await runDefinitionPoint(SDK, { ...point, select, queryArgs });
+        }
+        return;
+    }
     const sent = [];
     // The specification provides parameter examples independently of each
     // response. Keep its rate rows and ask for their actual pair and date.

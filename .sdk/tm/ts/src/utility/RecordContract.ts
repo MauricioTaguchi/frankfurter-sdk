@@ -20,6 +20,18 @@ function day(value: unknown): value is string {
   return Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value
 }
 
+export function validRateDates({ date, from, to }: Row): boolean {
+  if (date !== undefined) return day(date) && from === undefined && to === undefined
+  return (from === undefined || day(from)) && (to === undefined || day(to)) &&
+    (from === undefined || to === undefined || from <= to)
+}
+
+function validPeg(peg: unknown) {
+  return peg === undefined || (isRecord(peg) &&
+    (peg.rate === undefined || (typeof peg.rate === 'number' && Number.isFinite(peg.rate))) &&
+    [peg.base, peg.authority, peg.source].every(value => value === undefined || typeof value === 'string'))
+}
+
 function bounds(row: Row, required = false): boolean {
   const { start_date: start, end_date: end } = row
   if (required && (start === undefined || end === undefined)) return false
@@ -69,11 +81,18 @@ export function acceptsRecord(ctx: Context) {
             (!providers || providers.has(code(item.key))) &&
             (item.excluded === undefined || typeof item.excluded === 'boolean')))
       case 'currency':
-        return text(row.iso_code) && text(row.name) && bounds(row) &&
+        return text(row.iso_code) && text(row.name) && bounds(row) && validPeg(row.peg) &&
+          [row.iso_numeric, row.symbol].every(value => value == null || typeof value === 'string') &&
           (row.providers === undefined || (Array.isArray(row.providers) && row.providers.every(text))) &&
           (!params.id || code(row.iso_code) === code(params.id))
       case 'provider':
         return text(row.key) && text(row.name) && bounds(row) &&
+          (row.publishes_missed == null || (typeof row.publishes_missed === 'number' &&
+            Number.isSafeInteger(row.publishes_missed) && row.publishes_missed >= 0)) &&
+          (row.frequency === undefined || (text(row.frequency) &&
+            ['daily', 'monthly', 'quarterly'].includes(row.frequency))) &&
+          (row.publish_cadence == null || (text(row.publish_cadence) &&
+            ['daily', 'weekly', 'monthly', 'quarterly'].includes(row.publish_cadence))) &&
           Array.isArray(row.currencies) && row.currencies.every(text) &&
           (row.unknown_currencies === undefined ||
             (Array.isArray(row.unknown_currencies) && row.unknown_currencies.every(text))) &&

@@ -32,7 +32,9 @@ console.log(one.data(), rows.map(row => row.data()))
 | `Rate().load(pair)` | `GET /v2/rate/EUR/BRL?date=2026-10-01` |
 | `Rate().list(pair)` | `GET /v2/rates?base=EUR&date=2026-10-01&quotes=BRL` |
 
-Keep `quote` singular in both calls. The client renames it for the list request. For a date range, pass `from` and `to` to `list()` instead of `date`.
+Keep `quote` singular in both calls. The client renames it for the list request. For a date range, pass `from` and `to` to `list()` instead of `date`. Invalid dates and reversed ranges fail before the request is sent.
+
+Use `rates.list(rates.match())` to repeat a list request. The saved filters use the SDK names `quote` and `provider`. To switch to `load()`, pass one `base`, one `quote` and, optionally, `date` and `provider`. The list filters `from`, `to`, `group` and `expand` fail with `rate_list_filter` before a single-rate request is sent.
 
 ## Choose a provider
 

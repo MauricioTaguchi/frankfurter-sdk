@@ -2,6 +2,7 @@
 import { Context, Point } from '../types'
 
 import { paramValue } from './ParamUtility'
+import { validRateDates } from './RecordContract'
 import { allowed } from './PrepareMethodUtility'
 
 
@@ -64,14 +65,21 @@ function makePoint(ctx: Context): Point | Error {
       'Operation "' + op.name + '" has no endpoint definitions.')
   }
 
-  // A list stores plural filters while a load stores a single pair.
-  // Falling back to either can combine currencies from unrelated requests.
+  // A list can cover several quotes and dates. A load needs its own pair
+  // and must never silently reinterpret a range as the latest observation.
   if (op.entity === 'rate' && op.name === 'load') {
     const { base, quote } = ctx.reqmatch || {}
     if (![base, quote].every(code =>
       typeof code === 'string' && code.trim() && !code.includes(','))) {
       return ctx.error('rate_pair_required', 'Pass both base and quote to Rate().load().')
     }
+    if (['from', 'to', 'group', 'expand', 'quotes'].some(key => ctx.reqmatch[key] != null)) {
+      return ctx.error('rate_list_filter', 'Use Rate().list() for a range, group, expansion or multiple quotes.')
+    }
+  }
+
+  if (op.entity === 'rate' && !validRateDates(ctx.reqmatch || {})) {
+    return ctx.error('rate_dates_invalid', 'Use a valid date or an ordered date range.')
   }
 
   // Choose the appropriate point based on the match or data.

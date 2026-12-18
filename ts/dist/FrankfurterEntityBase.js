@@ -9,9 +9,7 @@ class FrankfurterEntityBase {
     _client;
     _utility;
     _entopts;
-    // `_data`/`_match` hold accreted partial state (they start `{}` and fill in
-    // as ops resolve), so they are `Partial<D>` — the full `D` is only asserted
-    // at the `data()` return boundary.
+    // A request filter and the resulting record have different fields.
     _data;
     _match;
     _entctx;

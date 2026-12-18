@@ -28,7 +28,7 @@ test('a load requires a complete pair even after two successful lookups', async 
   await rates.load({ base: 'EUR', quote: 'USD' })
   await rates.list({ base: 'GBP', quote: 'BRL', provider: 'ECB', date: pair.date })
   const match = rates.match()
-  for (const input of [undefined, {}, match, { base: 'JPY' }, { quote: 'JPY' },
+  for (const input of [undefined, {}, { base: match.base, quotes: match.quote }, { base: 'JPY' }, { quote: 'JPY' },
     { ...pair, quote: ' ' }, { ...pair, quote: 'BRL,USD' }]) {
     await assert.rejects(rates.load(input as any), { code: 'rate_pair_required' })
   }
@@ -173,4 +173,86 @@ test('coverage echoes the filters and requires both nullable bounds', async () =
   await coverage.load(filter)
   for (let i = 0; i < 4; i++) await assert.rejects(coverage.load(filter), invalid)
   assert.deepEqual(coverage.data(), full)
+})
+
+test('saved filters use SDK names while the wire format remains plural', async () => {
+  const filters = { ...pair, provider: 'ECB,TCMB' }
+  const coverage = { base: 'EUR', quotes: ['BRL'], providers: ['ECB'], start_date: null, end_date: null }
+  const { client, urls } = fixture([row], [row], [], coverage)
+  const rates = client.Rate()
+  await rates.list(filters)
+  const saved = rates.match()
+  assert.deepEqual(saved, filters)
+  assert.deepEqual(saved.provider?.split(','), ['ECB', 'TCMB'])
+  await rates.list(saved)
+  assert.equal(urls[0].href, urls[1].href)
+  assert.equal(urls[0].searchParams.get('providers'), filters.provider)
+  assert.equal(urls[0].searchParams.get('quotes'), pair.quote)
+  const currencies = client.Currency()
+  await currencies.list({ provider: 'ECB' })
+  assert.equal(currencies.match().provider, 'ECB')
+  const entity = await client.Coverage().load({ quote: 'BRL', provider: 'ECB' })
+  assert.deepEqual(entity.match(), { quote: 'BRL', provider: 'ECB' })
+  assert.deepEqual(entity.data(), coverage)
+})
+
+test('a saved series cannot silently become a latest-rate request', async () => {
+  const usd = { base: 'EUR', quote: 'USD', date: '2024-01-04', rate: 1.09 }
+  const series = { base: 'EUR', quote: 'USD', provider: 'ECB', from: '2024-01-01', to: '2024-02-29', group: 'week' }
+  const { client, urls } = fixture([usd], usd, [usd], usd)
+  const rates = client.Rate()
+  await rates.list(series)
+  const error = { code: 'rate_list_filter' }
+  await assert.rejects(rates.load(rates.match() as typeof series), error)
+  for (const filter of [{ from: series.from }, { to: series.to }, { group: 'month' },
+    { expand: 'providers' }, { quotes: 'USD' }]) {
+    await assert.rejects(rates.load({ base: 'EUR', quote: 'USD', ...filter }), error)
+  }
+  assert.deepEqual(rates.match(), series)
+  assert.equal(urls.length, 1)
+  const single = { base: 'EUR', quote: 'USD', date: usd.date, provider: 'ECB' }
+  await rates.load(single)
+  assert.equal(urls[1].pathname + urls[1].search, '/v2/providers/ECB/rate/EUR/USD?date=2024-01-04')
+  await rates.list({ ...single, provider: 'ECB,TCMB' })
+  await rates.load(rates.match() as typeof single)
+  assert.equal(urls[3].pathname, '/v2/rate/EUR/USD')
+  assert.equal(urls[3].searchParams.get('providers'), 'ECB,TCMB')
+  assert.equal(urls[3].searchParams.get('date'), usd.date)
+})
+
+test('invalid days and conflicting date filters cannot reach the transport', async () => {
+  const { client, urls } = fixture([])
+  const rates = client.Rate()
+  const error = { code: 'rate_dates_invalid' }
+  await assert.rejects(rates.load({ ...pair, date: '2026-02-29' }), error)
+  await assert.rejects(rates.list({ ...pair, from: '2026-01-01' }), error)
+  await assert.rejects(rates.list({ from: '2026-02-01', to: '2026-01-31' }), error)
+  await assert.rejects(rates.list({ to: '2026-02-31' }), error)
+  await rates.list({ from: '2024-02-29', to: '2024-02-29' })
+  assert.equal(urls.length, 1)
+})
+
+test('an unfollowed redirect cannot replace a successful observation', async () => {
+  const body = { ...row, rate: 8 }
+  const { client } = fixture(row, Response.json(body, { status: 302 }), Response.json([body], { status: 307 }))
+  const rates = client.Rate()
+  await rates.load(pair)
+  await assert.rejects(rates.load(pair), { code: 'request_status', status: 302 })
+  await assert.rejects(rates.list(pair), { code: 'request_status', status: 307 })
+  assert.deepEqual(rates.data(), row)
+  assert.deepEqual(rates.match(), pair)
+})
+
+test('currency pegs and provider schedules must use the declared data types', async () => {
+  const currency = { iso_code: 'AED', name: 'Dirham', peg: { base: 'USD', rate: 3.6725 } }
+  const bank = { key: 'ECB', name: 'European Central Bank', currencies: ['EUR'],
+    frequency: 'daily', publish_cadence: 'weekly', publishes_missed: 0 }
+  const { client } = fixture(currency, { ...currency, peg: { rate: '3.6725' } }, bank,
+    { ...bank, publishes_missed: -1 }, { ...bank, frequency: 'weekly' }, { ...bank, publish_cadence: [] })
+  const aed = await client.Currency().load({ id: 'AED' })
+  await assert.rejects(aed.load({ id: 'AED' }), invalid)
+  assert.deepEqual(aed.data(), currency)
+  const provider = await client.Provider().load({ id: 'ECB' })
+  for (let i = 0; i < 3; i++) await assert.rejects(provider.load({ id: 'ECB' }), invalid)
+  assert.deepEqual(provider.data(), bank)
 })

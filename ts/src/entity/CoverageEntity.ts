@@ -19,7 +19,7 @@ import type {
   CoverageLoadMatch,
 } from '../FrankfurterTypes'
 
-class CoverageEntity extends FrankfurterEntityBase<Coverage> {
+class CoverageEntity extends FrankfurterEntityBase<Coverage, CoverageLoadMatch> {
 
   constructor(client: FrankfurterSDK, entopts: any) {
     super(client, entopts)
