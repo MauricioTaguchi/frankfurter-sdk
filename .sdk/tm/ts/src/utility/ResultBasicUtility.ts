@@ -14,7 +14,10 @@ function resultBasic(ctx: Context) {
     result.status = getprop(response, 'status', -1)
     result.statusText = getprop(response, 'statusText', 'no-status')
 
-    if (400 <= result.status) {
+    if (response.err) {
+      result.err = response.err
+    }
+    else if (!(200 <= result.status && result.status < 300)) {
       const msg = 'request: ' + result.status + ': ' + result.statusText
       if (result.err) {
         const prevmsg = null == result.err.message ? '' : result.err.message
@@ -23,9 +26,6 @@ function resultBasic(ctx: Context) {
       else {
         result.err = ctx.error('request_status', msg)
       }
-    }
-    else if (response.err) {
-      result.err = response.err
     }
   }
 

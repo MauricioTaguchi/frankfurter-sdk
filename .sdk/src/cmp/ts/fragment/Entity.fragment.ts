@@ -17,7 +17,7 @@ import type {
 // #TypeImports
 
 
-class EntyClass extends ProjectNameEntityBase<EntityDataType> {
+class EntyClass extends ProjectNameEntityBase<EntityDataType, EntityMatchType> {
 
   constructor(client: ProjectNameSDK, entopts: any) {
     super(client, entopts)

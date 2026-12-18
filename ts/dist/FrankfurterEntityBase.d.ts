@@ -2,7 +2,7 @@ import { inspect } from 'node:util';
 import { FrankfurterSDK } from './FrankfurterSDK';
 import { Utility } from './utility/Utility';
 import type { Context } from './types';
-declare class FrankfurterEntityBase<D = any> {
+declare class FrankfurterEntityBase<D = any, M = D> {
     name: string;
     name_: string;
     Name: string;
@@ -10,7 +10,7 @@ declare class FrankfurterEntityBase<D = any> {
     _utility: Utility;
     _entopts: any;
     _data: Partial<D>;
-    _match: Partial<D>;
+    _match: Partial<M>;
     _entctx: Context;
     _deleted: boolean;
     protected _pending: boolean;
@@ -20,7 +20,7 @@ declare class FrankfurterEntityBase<D = any> {
     entopts(): any;
     client(): FrankfurterSDK;
     data(this: any, data?: Partial<D>): D;
-    match(this: any, match?: Partial<D>): Partial<D>;
+    match(this: any, match?: Partial<M>): Partial<M>;
     stream(this: any, action: string, args?: any, callopts?: any): AsyncGenerator<any>;
     _streamSteps(this: any, ctx: Context): Promise<Error | undefined>;
     toJSON(): any;

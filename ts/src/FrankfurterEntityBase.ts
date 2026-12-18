@@ -14,7 +14,7 @@ import type {
 } from './types'
 
 
-class FrankfurterEntityBase<D = any> {
+class FrankfurterEntityBase<D = any, M = D> {
   name = ''
   name_ = ''
   Name = ''
@@ -22,11 +22,9 @@ class FrankfurterEntityBase<D = any> {
   _client: FrankfurterSDK
   _utility: Utility
   _entopts: any
-  // `_data`/`_match` hold accreted partial state (they start `{}` and fill in
-  // as ops resolve), so they are `Partial<D>` — the full `D` is only asserted
-  // at the `data()` return boundary.
+  // A request filter and the resulting record have different fields.
   _data: Partial<D>
-  _match: Partial<D>
+  _match: Partial<M>
   _entctx: Context
 
   _deleted: boolean
@@ -93,7 +91,7 @@ class FrankfurterEntityBase<D = any> {
   }
 
 
-  match(this: any, match?: Partial<D>): Partial<D> {
+  match(this: any, match?: Partial<M>): Partial<M> {
     const struct = this._utility.struct
     const featureHook = this._utility.featureHook
 

@@ -20,7 +20,7 @@ import type {
   CurrencyListMatch,
 } from '../FrankfurterTypes'
 
-class CurrencyEntity extends FrankfurterEntityBase<Currency> {
+class CurrencyEntity extends FrankfurterEntityBase<Currency, CurrencyLoadMatch & CurrencyListMatch> {
 
   constructor(client: FrankfurterSDK, entopts: any) {
     super(client, entopts)

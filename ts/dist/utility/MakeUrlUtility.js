@@ -50,7 +50,9 @@ function makeUrl(ctx) {
             url += qsep + escurl(key) + '=' + escurl(val);
             qsep = '&';
             if (!authquery.includes(key)) {
-                resmatch[key] = val;
+                // match() is reused as SDK input. Only the URL uses API aliases.
+                const arg = ctx.point?.args?.query?.find((q) => q.orig === key);
+                resmatch[arg?.name ?? key] = val;
             }
         }
     }
