@@ -1,0 +1,118 @@
+# Maintained in .sdk/tm/publish-ts.yml. npm trusts this workflow filename.
+# Only the read-only verification job installs dependencies and runs project code.
+name: publish-ts
+
+on:
+  workflow_dispatch:
+    inputs:
+      expect_sha:
+        description: 'Optional: refuse unless main is still at this commit'
+        type: string
+        default: ''
+
+permissions: {}
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    outputs:
+      version: ${{ steps.pack.outputs.version }}
+      sha256: ${{ steps.pack.outputs.sha256 }}
+      artifact: ${{ steps.pack.outputs.artifact }}
+    steps:
+      - name: Verify the release ref
+        env:
+          EXPECT: ${{ inputs.expect_sha }}
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF" = refs/heads/main
+          test -z "$EXPECT" || test "$EXPECT" = "$GITHUB_SHA"
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7
+        with:
+          node-version: '24'
+      - run: npm ci --prefix ts --no-audit --no-fund
+      - run: npm run test-coverage --prefix ts
+      - name: Pack once and test the exact release
+        id: pack
+        run: |
+          set -euo pipefail
+          version="$(node -p "require('./ts/package.json').version")"
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[A-Za-z0-9.-]+)?$ ]]
+          archive="$(cd ts && npm pack --ignore-scripts --silent)"
+          mv "ts/$archive" release.tgz
+          digest="$(sha256sum release.tgz | cut -d' ' -f1)"
+          CHECK_VERSION="$version" bash scripts/check-package.sh release.tgz
+          printf '%s  release.tgz\n' "$digest" | sha256sum --check -
+          echo "sha256=$digest" >> "$GITHUB_OUTPUT"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "artifact=sdk-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: ${{ steps.pack.outputs.artifact }}
+          path: release.tgz
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      id-token: write
+      contents: read
+    steps:
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: ${{ needs.verify.outputs.artifact }}
+      - name: Verify checksum and publish with npm trusted publishing
+        env:
+          VERSION: ${{ needs.verify.outputs.version }}
+          SHA256: ${{ needs.verify.outputs.sha256 }}
+        run: |
+          set -euo pipefail
+          [[ "$SHA256" =~ ^[0-9a-f]{64}$ ]]
+          printf '%s  release.tgz\n' "$SHA256" | sha256sum --check -
+          package="@mauriciotaguchi/frankfurter-sdk@$VERSION"
+          if integrity="$(npm view "$package" dist.integrity 2>registry.log)"; then
+            # A retry may finish tagging only if the registry has the same bytes.
+            test "$integrity" = "sha512-$(openssl dgst -sha512 -binary release.tgz | openssl base64 -A)"
+          elif grep -q 'E404' registry.log; then
+            npm publish ./release.tgz --ignore-scripts --access public --provenance
+          else
+            cat registry.log >&2
+            exit 1
+          fi
+
+  tag:
+    needs: [verify, publish]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+      - name: Tag the verified commit
+        env:
+          VERSION: ${{ needs.verify.outputs.version }}
+        run: |
+          set -euo pipefail
+          tag="v$VERSION"
+          if git show-ref --verify --quiet "refs/tags/$tag"; then
+            test "$(git rev-parse "$tag^{commit}")" = "$GITHUB_SHA"
+          else
+            git tag "$tag" "$GITHUB_SHA"
+            git push origin "refs/tags/$tag"
+          fi

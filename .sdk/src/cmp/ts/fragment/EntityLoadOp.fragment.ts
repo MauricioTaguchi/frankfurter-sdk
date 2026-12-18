@@ -10,7 +10,7 @@ class EntityOperation {
 
   // EJECT-START
 
-  async load(this: any, reqmatch?: EntityNameLoadMatch, ctrl?: Control): Promise<EntyClass> {
+  async load(this: any, LoadSelector: EntityNameLoadMatch, ctrl?: Control): Promise<EntyClass> {
 
     const utility = this._utility
 
@@ -37,6 +37,10 @@ class EntityOperation {
       reqmatch
     }, this._entctx)
 
+    if (this._pending) {
+      return error(ctx, ctx.error('entity_busy', 'Use a separate entity for each concurrent request.'))
+    }
+    this._pending = true
     try {
       // #PrePoint-Hook
 
@@ -113,6 +117,9 @@ class EntityOperation {
         // Promise<EntyClass> return stays clean under strict null checks.
         return undefined as any
       }
+    }
+    finally {
+      this._pending = false
     }
   }
 

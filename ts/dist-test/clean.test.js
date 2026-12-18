@@ -82,8 +82,9 @@ function response(status, data, headers) {
         },
     };
 }
+const coverage = { base: 'EUR', quotes: null, providers: null, start_date: null, end_date: null };
 const SCENARIOS = [
-    { name: 'ok', respond: () => response(200, { id: 'i1', name: 'n1' }, { 'x-session-token': 'RESP-TOKEN-a1b2c3d4e5' }) },
+    { name: 'ok', respond: () => response(200, coverage, { 'x-session-token': 'RESP-TOKEN-a1b2c3d4e5' }) },
     { name: 'notfound', respond: () => response(404, { error: 'no such record' }) },
     { name: 'server', respond: () => response(500, { error: 'boom' }) },
     { name: 'transport', respond: (url) => {
@@ -162,7 +163,7 @@ function makeSdk(scenario, sinks, cleanopts, extra, auth) {
 async function usableOp() {
     const plain = construct({
         apikey: CANARY.apikey,
-        utility: { fetcher: async () => response(200, { id: 'i1' }) },
+        utility: { fetcher: async () => response(200, coverage) },
     });
     const entities = plain._rootctx.config.entity || {};
     const rank = (op) => ({ list: 0, load: 1 }[op] ?? 2);

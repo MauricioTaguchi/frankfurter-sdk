@@ -63,6 +63,10 @@ class ProviderEntity extends FrankfurterEntityBase<Provider> {
       reqmatch
     }, this._entctx)
 
+    if (this._pending) {
+      return error(ctx, ctx.error('entity_busy', 'Use a separate entity for each concurrent request.'))
+    }
+    this._pending = true
     try {
 
       fres = featureHook(ctx, 'PrePoint')
@@ -154,6 +158,9 @@ class ProviderEntity extends FrankfurterEntityBase<Provider> {
         return undefined as any
       }
     }
+    finally {
+      this._pending = false
+    }
   }
 
 
@@ -185,6 +192,10 @@ class ProviderEntity extends FrankfurterEntityBase<Provider> {
       reqmatch
     }, this._entctx)
 
+    if (this._pending) {
+      return error(ctx, ctx.error('entity_busy', 'Use a separate entity for each concurrent request.'))
+    }
+    this._pending = true
     try {
 
       fres = featureHook(ctx, 'PrePoint')
@@ -269,6 +280,9 @@ class ProviderEntity extends FrankfurterEntityBase<Provider> {
         // Promise<ProviderEntity[]> return stays clean under strict null checks.
         return undefined as any
       }
+    }
+    finally {
+      this._pending = false
     }
   }
 

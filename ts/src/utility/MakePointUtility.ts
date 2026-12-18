@@ -64,6 +64,16 @@ function makePoint(ctx: Context): Point | Error {
       'Operation "' + op.name + '" has no endpoint definitions.')
   }
 
+  // A list stores plural filters while a load stores a single pair.
+  // Falling back to either can combine currencies from unrelated requests.
+  if (op.entity === 'rate' && op.name === 'load') {
+    const { base, quote } = ctx.reqmatch || {}
+    if (![base, quote].every(code =>
+      typeof code === 'string' && code.trim() && !code.includes(','))) {
+      return ctx.error('rate_pair_required', 'Pass both base and quote to Rate().load().')
+    }
+  }
+
   // Choose the appropriate point based on the match or data.
   if (1 === op.points.length) {
     ctx.point = op.points[0]

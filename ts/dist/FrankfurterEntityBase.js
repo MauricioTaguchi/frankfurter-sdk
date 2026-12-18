@@ -16,6 +16,7 @@ class FrankfurterEntityBase {
     _match;
     _entctx;
     _deleted;
+    _pending = false;
     constructor(client, entopts) {
         entopts = entopts || {};
         entopts.active = false !== entopts.active;

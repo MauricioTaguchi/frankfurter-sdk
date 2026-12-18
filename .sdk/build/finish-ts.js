@@ -8,6 +8,9 @@ for (const [guide, file] of [['project', 'README.md'], ['typescript', 'ts/README
   copyFileSync(resolve(__dirname, '../tm/guides', guide + '.md'), resolve(root, file))
 }
 
+// Release the tested archive instead of rebuilding in the publishing job.
+copyFileSync(resolve(__dirname, '../tm/publish-ts.yml'), resolve(root, '.github/workflows/publish-ts.yml'))
+
 // The default ignore pattern also hides ts/test/entity/coverage from Git.
 const ignore = resolve(root, 'ts/.gitignore')
 writeFileSync(ignore, readFileSync(ignore, 'utf8').replace(/^coverage\/$/m, '/coverage/'))

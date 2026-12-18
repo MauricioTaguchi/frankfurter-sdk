@@ -13,6 +13,7 @@ declare class FrankfurterEntityBase<D = any> {
     _match: Partial<D>;
     _entctx: Context;
     _deleted: boolean;
+    protected _pending: boolean;
     constructor(client: FrankfurterSDK, entopts: any);
     markDeleted(this: any): void;
     deleted(this: any): boolean;

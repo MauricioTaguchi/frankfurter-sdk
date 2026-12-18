@@ -30,6 +30,7 @@ class FrankfurterEntityBase<D = any> {
   _entctx: Context
 
   _deleted: boolean
+  protected _pending = false
 
 
   constructor(client: FrankfurterSDK, entopts: any) {

@@ -97,8 +97,10 @@ function response(status: number, data: any, headers?: Record<string, string>): 
   }
 }
 
+const coverage = { base: 'EUR', quotes: null, providers: null, start_date: null, end_date: null }
+
 const SCENARIOS: Scenario[] = [
-  { name: 'ok', respond: () => response(200, { id: 'i1', name: 'n1' },
+  { name: 'ok', respond: () => response(200, coverage,
     { 'x-session-token': 'RESP-TOKEN-a1b2c3d4e5' }) },
   { name: 'notfound', respond: () => response(404, { error: 'no such record' }) },
   { name: 'server', respond: () => response(500, { error: 'boom' }) },
@@ -183,7 +185,7 @@ type Target = { accessor: string, op: string, match: any }
 async function usableOp(): Promise<Target | null> {
   const plain = construct({
     apikey: CANARY.apikey,
-    utility: { fetcher: async () => response(200, { id: 'i1' }) },
+    utility: { fetcher: async () => response(200, coverage) },
   })
   const entities: Record<string, any> = plain._rootctx.config.entity || {}
   const rank = (op: string) => (({ list: 0, load: 1 } as any)[op] ?? 2)

@@ -10,6 +10,7 @@ on:
       - .sdk/**
       - ts/**
       - .github/workflows/quickstart-check.yml
+      - .github/workflows/publish-ts.yml
   pull_request:
     paths:
       - README.md
@@ -19,6 +20,7 @@ on:
       - .sdk/**
       - ts/**
       - .github/workflows/quickstart-check.yml
+      - .github/workflows/publish-ts.yml
   workflow_dispatch:
 permissions:
   contents: read
@@ -44,7 +46,7 @@ jobs:
       - name: Build and run existing tests
         run: npm test --prefix ts
       - name: Compare regenerated files with the checkout
-        run: git diff --exit-code -- .sdk README.md ts
+        run: git diff --exit-code -- .sdk README.md ts .github/workflows/publish-ts.yml
       - name: Execute documented offline example
         run: node scripts/quickstart-offline.cjs
       - name: Check rates, error handling, the smoke assertions and a clean TypeScript install
