@@ -22,10 +22,10 @@ With Node.js 24, from the repository root:
 npm ci --prefix ts
 npm test --prefix ts
 node scripts/quickstart-offline.cjs
-node --test scripts/check-rate-routes.cjs
+node --test "scripts/check-*.cjs" scripts/rate-regression.cjs
 ```
 
-The quickstart uses the compiled SDK and synthetic fixtures. Unexpected fetch calls fail it. The read-only Quickstart verification workflow runs for relevant changes and on main. Read its actual result; an old green run does not validate a new commit.
+The tests install the built package in a temporary application and compile the guide examples with strict type checking. They also exercise the smoke assertions with synthetic responses. The quickstart uses the compiled SDK and synthetic fixtures. Unexpected fetch calls fail it. The read-only Quickstart verification workflow runs for relevant changes and on main. Read its actual result; an old green run does not validate a new commit.
 
 ## Separate live verification
 

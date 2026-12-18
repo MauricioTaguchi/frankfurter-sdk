@@ -11,7 +11,7 @@ npm ci --prefix ts
 npm test --prefix ts
 ```
 
-From your application directory, run `npm install /absolute/path/to/frankfurter-sdk/ts`, replacing the path with the directory you built. The package exports CommonJS and TypeScript declarations.
+From your application directory, run `npm install /absolute/path/to/frankfurter-sdk/ts`, replacing the path with the directory you built. The package exports CommonJS and TypeScript declarations. It includes the Node.js types used in those declarations.
 
 ## Compare two requests
 
@@ -33,6 +33,12 @@ console.log(one.data(), rows.map(row => row.data()))
 | `Rate().list(pair)` | `GET /v2/rates?base=EUR&date=2026-10-01&quotes=BRL` |
 
 Keep `quote` singular in both calls. The client renames it for the list request. For a date range, pass `from` and `to` to `list()` instead of `date`.
+
+## Choose a provider
+
+Use `provider: 'ECB'` to read a single provider's data. For a blend, pass a comma-separated string such as `provider: 'ECB,TCMB'`. Both `load()` and `list()` send the blend as a `providers` query parameter. Omit `provider` to use the default feed, even if the previous call on that entity selected one.
+
+A successful `load()` updates the entity in place. Call `.data()` before reusing it if you want to keep the first record. A failed request leaves the last successful data and match intact. The client rejects an empty or malformed rate record with `response_shape_invalid`. An empty array is a valid list.
 
 ## Try a currency list offline
 
@@ -62,7 +68,7 @@ const request = await client.prepare({
 console.log(request.url)
 ```
 
-For a raw HTTP response, `direct()` takes the same arguments and sends the request. Check `result.ok` before reading `result.data`. A network failure can leave `result.status` undefined. Entity operations throw by default.
+For a raw HTTP response, `direct()` takes the same arguments and sends the request. Check `result.ok` before reading `result.data`. On HTTP errors, `result.err` describes the failure and `result.data` retains any JSON response. A network failure can leave `result.status` undefined. Entity operations throw by default.
 
 ## Other lookups
 

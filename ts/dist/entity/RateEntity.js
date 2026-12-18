@@ -70,7 +70,7 @@ class RateEntity extends FrankfurterEntityBase_1.FrankfurterEntityBase {
             if (fres instanceof Promise) {
                 await fres;
             }
-            if (null != ctx.result) {
+            if (ctx.result?.ok) {
                 if (null != ctx.result.resmatch) {
                     this._match = ctx.result.resmatch;
                 }
@@ -161,7 +161,7 @@ class RateEntity extends FrankfurterEntityBase_1.FrankfurterEntityBase {
             if (fres instanceof Promise) {
                 await fres;
             }
-            if (null != ctx.result) {
+            if (ctx.result?.ok) {
                 if (null != ctx.result.resmatch) {
                     this._match = ctx.result.resmatch;
                 }

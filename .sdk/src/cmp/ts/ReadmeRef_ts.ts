@@ -121,7 +121,7 @@ const client = ${model.Name}SDK.test()
 
     // Entity factory methods
     publishedEntities.map((ent: any) => {
-      Content(`#### \`${ent.Name}(data?: object)\`
+      Content(`#### \`${ent.Name}(options?: object)\`
 
 Create a new \`${ent.Name}\` entity instance.
 
@@ -129,7 +129,7 @@ Create a new \`${ent.Name}\` entity instance.
 
 | Name | Type | Description |
 | --- | --- | --- |
-| \`data\` | \`object\` | Initial entity data. |
+| \`options\` | \`object\` | Options for this entity instance. |
 
 **Returns:** \`${ent.Name}Entity\` instance.
 

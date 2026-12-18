@@ -1,4 +1,5 @@
 "use strict";
+/// <reference types="node" preserve="true" />
 // Frankfurter Ts SDK
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.SDK = exports.FrankfurterSDK = exports.FrankfurterEntityBase = exports.BaseFeature = exports.config = exports.stdutil = void 0;
@@ -175,7 +176,8 @@ class FrankfurterSDK {
                 : (headers || {})['content-length'];
             const noBody = 204 === status || 304 === status || '0' === String(contentLength);
             let json = undefined;
-            let err = undefined;
+            let err = 200 <= status && status < 300 ? undefined :
+                ctx.error('request_status', 'request: ' + status + ': ' + fetched.statusText);
             if (!noBody) {
                 let text = undefined;
                 try {
@@ -194,18 +196,14 @@ class FrankfurterSDK {
                     }
                     err = (0, ResultBodyUtility_1.unreadableBody)(ctx, {
                         status, headers, text: text ?? parseErr.text, sent: fetchdef.headers,
-                        failed: 200 <= status && status < 300 ? undefined :
-                            ctx.error('request_status', 'request: ' + status + ': ' + fetched.statusText),
+                        failed: err,
                     });
                 }
             }
-            return {
-                ok: null == err && status >= 200 && status < 300,
-                status,
-                headers: fetched.headers,
-                data: json,
-                ...(null == err ? {} : { err: utility.clean(ctx, err) }),
-            };
+            const response = { status, headers, data: json };
+            return null == err
+                ? { ok: true, ...response }
+                : { ok: false, ...response, err: utility.clean(ctx, err) };
         }
         catch (err) {
             return { ok: false, err: utility.clean(ctx, (0, MakeRequestUtility_1.abortError)(ctx, err)) };
@@ -226,11 +224,7 @@ class FrankfurterSDK {
             body: { query, variables: variables || {} },
             ctrl,
         });
-        // Errors are read BEFORE any status check: a GraphQL parse or validation
-        // failure comes back as HTTP 400 carrying the standard { errors: [...] }
-        // body, and the raw path represents a non-2xx as { ok: false } with no
-        // err — so returning early on status would discard the server's own
-        // diagnostics, which are the only useful part of that response.
+        // Preserve GraphQL diagnostics even when an HTTP error also exists.
         const errors = null == res.data ? undefined : res.data.errors;
         if (null != errors && Array.isArray(errors) && 0 < errors.length) {
             const first = errors[0] || {};

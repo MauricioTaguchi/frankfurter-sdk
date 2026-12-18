@@ -121,6 +121,7 @@ function response(status: number, data: any, headers?: Record<string, string>): 
   return {
     status,
     statusText: status < 400 ? 'OK' : 'ERR',
+    body: data,
     json: async () => data,
     text: async () => JSON.stringify(data),
     headers: {
@@ -139,7 +140,7 @@ const SCENARIOS: Scenario[] = [
     throw new Error('socket hang up (URL was: "' + url + '")')
   } },
   { name: 'notjson', respond: () => ({
-    status: 200, statusText: 'OK',
+    status: 200, statusText: 'OK', body: '<html>',
     json: async () => { throw new Error('Unexpected token < in JSON') },
     text: async () => '<html>',
     headers: { get() { return undefined }, forEach() { } },

@@ -8,7 +8,7 @@ The TypeScript package is unpublished. Start in the repository root with Node.js
 npm ci --prefix ts
 npm test --prefix ts
 node scripts/quickstart-offline.cjs
-node --test scripts/check-rate-routes.cjs
+node --test "scripts/check-*.cjs" scripts/rate-regression.cjs
 ```
 
 The first command downloads locked dependencies. The test command compiles the package into `ts/dist` and runs its suite. The offline example then checks an empty currency list and a single synthetic BRL record. It fails if the client calls `fetch`.
@@ -18,6 +18,8 @@ PASS: empty mock, seeded BRL record and zero network calls.
 ```
 
 The route tests cover a different problem. They exercise the HTTP code with an in-memory response and inspect the path and query string. This catches a client that sends `quote` where the API expects `quotes`, even if both calls return the same test data.
+
+The regression tests reuse an entity after a failed lookup, check single and multiple provider routes, and reject malformed responses. A separate test installs the local package in a temporary ES module application and compiles the guide examples with strict TypeScript checks. The API check also runs against synthetic responses so that a different base or date fails even when the numbers agree.
 
 ## Check a request before sending it
 
