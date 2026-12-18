@@ -100,16 +100,20 @@ function candidates(client: any): OpRef[] {
 }
 
 
-// Pick operations the corpus can drive, by DRIVING them: an op is usable when
-// it completes against a plain 200 with no feature active. Declared ops are
-// not all callable with no arguments (a required path parameter, a body), and
-// a case that failed for that reason would look like a feature defect.
+// Cost attribution needs two operations that accept object responses.
+// Coverage needs no arguments. A currency load needs a code in the path.
+function matchFor(ref: OpRef) {
+  return ref.key === 'currency.load' ? { id: 'EUR' } : {}
+}
+
+
+// Probe with the same matches the cases will use.
 async function usableOps(want: number): Promise<OpRef[]> {
   const picked: OpRef[] = []
   for (const cand of candidates(makeClient({}))) {
     const client = makeClient({})
     try {
-      await client[cand.accessor]()[cand.op]({}, {})
+      await client[cand.accessor]()[cand.op](matchFor(cand), {})
     }
     catch (e) { continue }
     picked.push(cand)
@@ -255,7 +259,7 @@ describe('FeatureCorpus', () => {
             ok(null != ref, `${kase.name}: no operation ${step.op}`)
             let err: any = undefined
             try {
-              await client[ref.accessor]()[ref.op]({}, step.ctrl || {})
+              await client[ref.accessor]()[ref.op](matchFor(ref), step.ctrl || {})
             }
             catch (e: any) {
               err = e

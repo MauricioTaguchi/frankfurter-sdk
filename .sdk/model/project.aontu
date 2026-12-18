@@ -25,6 +25,12 @@
 #   main: kit: target: ts: publish: registry: package: '@scope/name'
 
 main: kit: {
+  # The inferred load step gives the last path parameter the generic name
+  # "id". The rate route requires both named parts of the pair.
+  flow: BasicRateFlow: step: [
+    { o: "list" }
+    { o: "load", m: quote: "quote01" }
+  ]
   repo: path: 'MauricioTaguchi/frankfurter-sdk'
   publisher: {
     name: 'Maurício Taguchi'

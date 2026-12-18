@@ -1510,7 +1510,8 @@
               },
               "m": {
                 "base": "base01",
-                "id": "rate01"
+                "id": "rate01",
+                "quote": "quote01"
               },
               "o": "load",
               "s": [],

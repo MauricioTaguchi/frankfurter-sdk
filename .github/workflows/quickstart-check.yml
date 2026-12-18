@@ -32,12 +32,22 @@ jobs:
         with:
           node-version: '24'
           cache: npm
-          cache-dependency-path: ts/package-lock.json
+          cache-dependency-path: |
+            ts/package-lock.json
+            .sdk/package-lock.json
+      - name: Regenerate the TypeScript SDK
+        run: |
+          npm ci --prefix .sdk
+          npm run generate --prefix .sdk
       - name: Install locked dependencies
         run: npm ci --prefix ts
       - name: Build and run existing tests
         run: npm test --prefix ts
+      - name: Compare regenerated files with the checkout
+        run: git diff --exit-code -- .sdk README.md ts
       - name: Execute documented offline example
         run: node scripts/quickstart-offline.cjs
       - name: Check rates, error handling, the smoke assertions and a clean TypeScript install
         run: node --test "scripts/check-*.cjs" scripts/rate-regression.cjs
+      - name: Run the skipped tests with optional features in a temporary SDK
+        run: node scripts/verify-optional-features.cjs

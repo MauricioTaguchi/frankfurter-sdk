@@ -3,7 +3,7 @@
 Date: 16 October 2026  
 Author: Maurício Taguchi
 
-This report records the original build. The [current first-run guide](QUICKSTART.md) includes the route checks I added later. The README examples now use valid currency codes.
+This report records the original build. The [current first-run guide](QUICKSTART.md) includes the route checks I added later. The README examples now use valid currency codes. The [current verification notes](VERIFICATION.md#what-the-offline-suites-cover) cover the corrected rate flow, the separate optional-feature tests and the changes to the original scaffold.
 
 ## Scope and result
 

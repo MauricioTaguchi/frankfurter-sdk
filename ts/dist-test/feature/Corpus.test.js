@@ -83,16 +83,18 @@ function candidates(client) {
     const SAFE = { list: 0, load: 1 };
     return out.sort((a, b) => (SAFE[a.op] ?? 2) - (SAFE[b.op] ?? 2) || a.key.localeCompare(b.key));
 }
-// Pick operations the corpus can drive, by DRIVING them: an op is usable when
-// it completes against a plain 200 with no feature active. Declared ops are
-// not all callable with no arguments (a required path parameter, a body), and
-// a case that failed for that reason would look like a feature defect.
+// Cost attribution needs two operations that accept object responses.
+// Coverage needs no arguments. A currency load needs a code in the path.
+function matchFor(ref) {
+    return ref.key === 'currency.load' ? { id: 'EUR' } : {};
+}
+// Probe with the same matches the cases will use.
 async function usableOps(want) {
     const picked = [];
     for (const cand of candidates(makeClient({}))) {
         const client = makeClient({});
         try {
-            await client[cand.accessor]()[cand.op]({}, {});
+            await client[cand.accessor]()[cand.op](matchFor(cand), {});
         }
         catch (e) {
             continue;
@@ -217,7 +219,7 @@ function subset(actual, expect, path) {
                         (0, node_assert_1.ok)(null != ref, `${kase.name}: no operation ${step.op}`);
                         let err = undefined;
                         try {
-                            await client[ref.accessor]()[ref.op]({}, step.ctrl || {});
+                            await client[ref.accessor]()[ref.op](matchFor(ref), step.ctrl || {});
                         }
                         catch (e) {
                             err = e;
