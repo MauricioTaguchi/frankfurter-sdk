@@ -4,6 +4,7 @@ import * as Path from 'node:path'
 
 import {
   canonKey,
+  canonToType,
   canonScalarKey,
   each,
   opParams,
@@ -16,6 +17,21 @@ import {
 } from '@voxgig/struct'
 
 
+
+// The normalized model retains array nullability but loses item types.
+const schemas = require('../../../def/frankfurter-openapi.json').components.schemas
+
+function fieldType(name: string, field: { n: string, t: any }): string {
+  const type = canonToType(field.t, 'ts')
+  const schema = schemas[name === 'Currency' ? 'CurrencyDetail' : name]
+  if (schema?.properties[field.n]?.items?.type === 'string') {
+    return type.replace('any[]', 'string[]')
+  }
+  if (name === 'Rate' && field.n === 'providers') {
+    return 'Array<{ key: string; date: string; rate: number; excluded?: boolean }>'
+  }
+  return type
+}
 
 // The declared canon-type sentinel of a named parameter of an op — looked up
 // in the op's `points[].g.params[]` exactly as the typed-model generator
@@ -130,6 +146,7 @@ function clean(o: any, dropDefaults?: boolean): any {
 
 
 export {
+  fieldType,
   clean,
   formatJSONSrc,
   formatJson,

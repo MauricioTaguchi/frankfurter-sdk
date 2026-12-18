@@ -27,8 +27,11 @@ function bounds(row: Row, required = false): boolean {
     (start == null || end == null || start <= end)
 }
 
-function observation(row: Row) {
-  return day(row.date) && typeof row.rate === 'number' && Number.isFinite(row.rate) && row.rate > 0
+// A carried observation may precede the requested day, never follow it.
+// Apply the same bound to every source, including excluded observations.
+function observation(row: Row, last?: string) {
+  return day(row.date) && (!last || row.date <= last) &&
+    typeof row.rate === 'number' && Number.isFinite(row.rate) && row.rate > 0
 }
 
 function codes(value: string | undefined) {
@@ -51,27 +54,29 @@ export function acceptsRecord(ctx: Context) {
   const entity = ctx.op.entity
   const base = code(params?.base ?? query?.base ?? 'EUR')
   const quotes = codes(params?.quote ?? query?.quotes)
-  const providers = codes(query?.providers)
+  const providers = codes(params?.provider ?? query?.providers)
   const last = query?.date ?? query?.to
 
   return (row: unknown) => {
     if (!isRecord(row)) return false
     switch (entity) {
       case 'rate':
-        if (!observation(row) || !text(row.base) || !text(row.quote)) return false
+        if (!observation(row, last) || !text(row.base) || !text(row.quote)) return false
         if (code(row.base) !== base || (quotes && !quotes.has(code(row.quote)))) return false
         if (code(row.quote) === base && row.rate !== 1) return false
-        // A carried observation may precede the requested day, never follow it.
-        if (last && (row.date as string) > last) return false
         return row.providers === undefined || (Array.isArray(row.providers) &&
-          row.providers.every(item => isRecord(item) && observation(item) && text(item.key) &&
+          row.providers.every(item => isRecord(item) && observation(item, last) && text(item.key) &&
+            (!providers || providers.has(code(item.key))) &&
             (item.excluded === undefined || typeof item.excluded === 'boolean')))
       case 'currency':
         return text(row.iso_code) && text(row.name) && bounds(row) &&
+          (row.providers === undefined || (Array.isArray(row.providers) && row.providers.every(text))) &&
           (!params.id || code(row.iso_code) === code(params.id))
       case 'provider':
         return text(row.key) && text(row.name) && bounds(row) &&
           Array.isArray(row.currencies) && row.currencies.every(text) &&
+          (row.unknown_currencies === undefined ||
+            (Array.isArray(row.unknown_currencies) && row.unknown_currencies.every(text))) &&
           (!params.id || code(row.key) === code(params.id))
       case 'coverage':
         return text(row.base) && code(row.base) === base && bounds(row, true) &&

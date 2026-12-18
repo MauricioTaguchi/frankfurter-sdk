@@ -8,8 +8,8 @@
 export interface Coverage {
   base: string
   end_date: string | null
-  providers: any[] | null
-  quotes: any[] | null
+  providers: string[] | null
+  quotes: string[] | null
   start_date: string | null
 }
 
@@ -26,7 +26,7 @@ export interface Currency {
   iso_numeric?: string | null
   name: string
   peg?: Record<string, any>
-  providers?: any[]
+  providers?: string[]
   start_date?: string | null
   symbol?: string | null
 }
@@ -42,7 +42,7 @@ export interface CurrencyListMatch {
 
 export interface Provider {
   country_code?: string | null
-  currencies: any[]
+  currencies: string[]
   data_url?: string | null
   end_date?: string | null
   frequency?: string
@@ -55,7 +55,7 @@ export interface Provider {
   rate_type?: string | null
   start_date?: string | null
   terms_url?: string | null
-  unknown_currencies?: any[]
+  unknown_currencies?: string[]
 }
 
 export interface ProviderLoadMatch {
@@ -84,7 +84,7 @@ export interface Rate {
   base: string
   date: string
   id?: string
-  providers?: any[]
+  providers?: Array<{ key: string; date: string; rate: number; excluded?: boolean }>
   quote: string
   rate: number
 }

@@ -14,6 +14,8 @@ import {
 } from '@voxgig/apidef'
 
 
+import { fieldType } from './utility_ts'
+
 const LANG = 'ts'
 
 
@@ -59,7 +61,7 @@ const EntityTypes = cmp(function EntityTypes(props: any) {
 `)
       fields.forEach((f: any) => {
         const opt = false === f.r ? '?' : ''
-        Content(`  ${propKey(f.n)}${opt}: ${canonToType(f.t, LANG)}
+        Content(`  ${propKey(f.n)}${opt}: ${fieldType(Name, f)}
 `)
       })
       Content(`}

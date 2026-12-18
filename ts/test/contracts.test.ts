@@ -69,6 +69,47 @@ test('filters allow carry-forward, mixed case and several quotes, but no future 
   await assert.rejects(rates.load({ ...pair, quote: 'EUR' }), invalid)
 })
 
+test('expanded observations respect the provider path, blend and date limits', async () => {
+  const source = { key: 'ECB', date: pair.date, rate: row.rate }
+  const expanded = (changes: Partial<typeof source> & { excluded?: boolean }) =>
+    [{ ...row, providers: [{ ...source, ...changes }] }]
+  const wrong = expanded({ key: 'FED' })
+  const future = expanded({ date: '2026-10-02', excluded: true })
+  const earlier = expanded({ date: '2026-09-30', key: 'ecb' })
+  const { client, urls } = fixture(row, wrong, future, wrong, future, earlier, expanded({ key: 'TCMB' }), [row])
+  const rates = client.Rate()
+  await rates.load(pair)
+  for (const provider of ['ECB', 'ECB,TCMB']) {
+    const filter = { base: pair.base, quote: pair.quote, provider, expand: 'providers' }
+    await assert.rejects(rates.list({ ...filter, date: pair.date }), invalid)
+    await assert.rejects(rates.list({ ...filter, from: '2026-09-01', to: pair.date }), invalid)
+    assert.deepEqual(rates.match(), pair)
+    assert.deepEqual(rates.data(), row)
+  }
+  assert.equal(urls[1].pathname, '/v2/providers/ECB/rates')
+  assert.equal(urls[3].searchParams.get('providers'), 'ECB,TCMB')
+  const blend = { ...pair, provider: 'ECB,TCMB', expand: 'providers' }
+  assert.deepEqual((await rates.list(blend))[0].data(), earlier[0])
+  assert.equal((await rates.list(blend))[0].data().providers?.[0].key, 'TCMB')
+  // Peg rows can omit providers even when expansion was requested.
+  assert.deepEqual((await rates.list(blend))[0].data(), row)
+})
+
+test('currency and provider catalogues accept only string codes in optional arrays', async () => {
+  const brl = { iso_code: 'BRL', name: 'Real', providers: ['ECB'] }
+  const malformed = [[5], [null], ['ECB', ' '], 'ECB', null]
+  const bank = { key: 'ECB', name: 'European Central Bank', currencies: ['EUR'] }
+  const { client } = fixture(brl, ...malformed.map(providers => ({ ...brl, providers })),
+    { ...bank, unknown_currencies: [5] })
+  const currency = client.Currency()
+  await currency.load({ id: 'BRL' })
+  for (const _ of malformed) {
+    await assert.rejects(currency.load({ id: 'BRL' }), invalid)
+    assert.deepEqual(currency.data(), brl)
+  }
+  await assert.rejects(client.Provider().load({ id: 'ECB' }), invalid)
+})
+
 test('a busy entity rejects overlapping loads and lists before the transport runs', async () => {
   let finish!: (value: Response) => void
   const pending = new Promise<Response>(resolve => { finish = resolve })
