@@ -25,6 +25,10 @@ class ProviderEntity extends FrankfurterEntityBase_1.FrankfurterEntityBase {
             data: this._data,
             reqmatch
         }, this._entctx);
+        if (this._pending) {
+            return error(ctx, ctx.error('entity_busy', 'Use a separate entity for each concurrent request.'));
+        }
+        this._pending = true;
         try {
             fres = featureHook(ctx, 'PrePoint');
             if (fres instanceof Promise) {
@@ -102,6 +106,9 @@ class ProviderEntity extends FrankfurterEntityBase_1.FrankfurterEntityBase {
                 return undefined;
             }
         }
+        finally {
+            this._pending = false;
+        }
     }
     async list(reqmatch, ctrl) {
         const utility = this._utility;
@@ -116,6 +123,10 @@ class ProviderEntity extends FrankfurterEntityBase_1.FrankfurterEntityBase {
             data: this._data,
             reqmatch
         }, this._entctx);
+        if (this._pending) {
+            return error(ctx, ctx.error('entity_busy', 'Use a separate entity for each concurrent request.'));
+        }
+        this._pending = true;
         try {
             fres = featureHook(ctx, 'PrePoint');
             if (fres instanceof Promise) {
@@ -188,6 +199,9 @@ class ProviderEntity extends FrankfurterEntityBase_1.FrankfurterEntityBase {
                 // Promise<ProviderEntity[]> return stays clean under strict null checks.
                 return undefined;
             }
+        }
+        finally {
+            this._pending = false;
         }
     }
 }

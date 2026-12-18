@@ -30,6 +30,6 @@ test('the API check accepts two matching observations', async () => {
 })
 
 test('matching values cannot hide a different base or observation date', async () => {
-  await assert.rejects(runWithListRow({ base: 'USD' }), { code: 'ERR_ASSERTION', actual: 'USD' })
+  await assert.rejects(runWithListRow({ base: 'USD' }), { code: 'response_shape_invalid', status: 200 })
   await assert.rejects(runWithListRow({ date: '2026-09-30' }), { code: 'ERR_ASSERTION', actual: '2026-09-30' })
 })

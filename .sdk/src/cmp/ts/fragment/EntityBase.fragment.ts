@@ -30,6 +30,7 @@ class ProjectNameEntityBase<D = any> {
   _entctx: Context
 
   _deleted: boolean
+  protected _pending = false
 
 
   constructor(client: ProjectNameSDK, entopts: any) {

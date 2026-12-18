@@ -16,7 +16,25 @@ const RAW_TEXT = 'definition-test-body';
 const RAW_BYTES = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0xff]);
 async function runDefinitionPoint(SDK, point) {
     const sent = [];
-    const body = null == point.sample ? null : JSON.stringify(point.sample);
+    // The specification provides parameter examples independently of each
+    // response. Keep its rate rows and ask for their actual pair and date.
+    const input = { ...point.select };
+    for (const arg of point.args)
+        input[arg.name] = arg.value;
+    let sample = point.sample;
+    if (point.entity === 'rate' && point.op === 'load')
+        input.date = sample.date;
+    if (point.entity === 'rate' && point.op === 'list') {
+        input.base = sample[0].base;
+        input.quote = sample.map((row) => row.quote).join(',');
+    }
+    // These two paths have only schema placeholders in the generated fixture.
+    if (point.entity === 'provider' && point.op === 'load')
+        sample = { ...sample, key: input.id };
+    if (point.entity === 'coverage') {
+        sample = { ...sample, base: input.base, quotes: input.quote.split(','), providers: input.provider.split(',') };
+    }
+    const body = sample == null ? null : JSON.stringify(sample);
     const client = new SDK({
         apikey: KEY,
         base: BASE,
@@ -31,9 +49,6 @@ async function runDefinitionPoint(SDK, point) {
             },
         },
     });
-    const input = { ...point.select };
-    for (const arg of point.args)
-        input[arg.name] = arg.value;
     for (const h of point.headers || [])
         input[h.name] = h.value;
     for (const c of point.cookies || [])

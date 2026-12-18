@@ -42,3 +42,19 @@ The separate Live API verification workflow can be started manually and runs on 
 ## Pull request evidence
 
 State what changed, the commands actually run, pass/fail/skip counts, any network use, and remaining limitations. A passing live run is evidence for that execution, not an availability guarantee. Keep historical observations in VERIFICATION.md separate from new evidence. Never fabricate test results or claim an upstream contribution merely because a change was merged into this personal repository.
+
+## Release checks
+
+Run `npm run test-coverage --prefix ts` with Node.js 24. The suite enforces
+85% line coverage, 68% branch coverage and 88% function coverage.
+To exercise the package locally, run these commands from the repository root.
+
+```sh
+archive="$(cd ts && npm pack --silent --ignore-scripts)"
+bash scripts/check-package.sh "ts/$archive"
+```
+
+The [release template](.sdk/tm/publish-ts.yml) is copied into the workflow
+during generation. Verification tests the packed bytes and records their
+SHA-256 digest. The publishing job checks that digest and passes the same
+archive to npm. It never installs the project or runs its lifecycle scripts.

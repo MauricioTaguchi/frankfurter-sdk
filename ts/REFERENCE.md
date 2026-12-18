@@ -165,8 +165,8 @@ const coverage = client.Coverage()
 | --- | --- | --- | --- |
 | `base` | `string` | Yes | Requested base currency, EUR by default |
 | `end_date` | `string | null` | Yes | Last eligible observation date with a nonempty matching rates query |
-| `providers` | `any[] | null` | Yes | Selected providers, or null for the default daily blend |
-| `quotes` | `any[] | null` | Yes | Requested quotes, or null for all |
+| `providers` | `string[] | null` | Yes | Selected providers, or null for the default daily blend |
+| `quotes` | `string[] | null` | Yes | Requested quotes, or null for all |
 | `start_date` | `string | null` | Yes | First eligible observation date with a nonempty matching rates query |
 
 ### Operations
@@ -223,7 +223,7 @@ const currency = client.Currency()
 | `iso_numeric` | `string | null` | No | ISO 4217 numeric code |
 | `name` | `string` | Yes | Full currency name |
 | `peg` | `Record<string, any>` | No | Peg metadata, present only for pegged currencies |
-| `providers` | `any[]` | No | Provider keys that publish this currency |
+| `providers` | `string[]` | No | Provider keys that publish this currency |
 | `start_date` | `string | null` | No | Earliest publication coverage date; use /coverage for queryable pairs |
 | `symbol` | `string | null` | No | Currency symbol |
 
@@ -284,7 +284,7 @@ const provider = client.Provider()
 | Field | Type | Required | Description |
 | --- | --- | --- | --- |
 | `country_code` | `string | null` | No | ISO 3166-1 alpha-2 country code |
-| `currencies` | `any[]` | Yes | Recognised currency codes within their valid date ranges covered by this provider |
+| `currencies` | `string[]` | Yes | Recognised currency codes within their valid date ranges covered by this provider |
 | `data_url` | `string | null` | No | Link to the data source |
 | `end_date` | `string | null` | No | Latest publication coverage date; use /coverage for queryable pairs |
 | `frequency` | `string` | No | The period each observation stands for, after SDMX FREQ. |
@@ -297,7 +297,7 @@ const provider = client.Provider()
 | `rate_type` | `string | null` | No | Official rate type as used by the source |
 | `start_date` | `string | null` | No | Earliest publication coverage date; use /coverage for queryable pairs |
 | `terms_url` | `string | null` | No | Link to terms of use |
-| `unknown_currencies` | `any[]` | No | Unreviewed published codes absent from the currency registry. |
+| `unknown_currencies` | `string[]` | No | Unreviewed published codes absent from the currency registry. |
 
 ### Operations
 
@@ -358,7 +358,7 @@ const rate = client.Rate()
 | `base` | `string` | Yes | Base currency or accounting unit code |
 | `date` | `string` | Yes | The date of the rate |
 | `id` | `string` | No |  |
-| `providers` | `any[]` | No | Per-provider rates for this pair. |
+| `providers` | `Array<{ key: string; date: string; rate: number; excluded?: boolean }>` | No | Per-provider rates for this pair. |
 | `quote` | `string` | Yes | Quote currency or accounting unit code |
 | `rate` | `number` | Yes | Exchange rate value |
 

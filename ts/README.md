@@ -38,7 +38,13 @@ Keep `quote` singular in both calls. The client renames it for the list request.
 
 Use `provider: 'ECB'` to read a single provider's data. For a blend, pass a comma-separated string such as `provider: 'ECB,TCMB'`. Both `load()` and `list()` send the blend as a `providers` query parameter. Omit `provider` to use the default feed, even if the previous call on that entity selected one.
 
+Pass both currencies to every `Rate().load()`. A missing pair fails with `rate_pair_required` before a request leaves the client. A new call never borrows a currency from a previous result.
+
+The client checks each returned pair and its observation date. When a market closes for a holiday, Frankfurter may carry forward an earlier rate. A date later than the requested day or range end is invalid. Compare `data().date` with the requested date if you need a same-day observation.
+
 A successful `load()` updates the entity in place. Call `.data()` before reusing it if you want to keep the first record. A failed request leaves the last successful data and match intact. The client rejects an empty or malformed rate record with `response_shape_invalid`. An empty array is a valid list.
+
+For concurrent requests create a separate entity per call, for example `Promise.all(pairs.map(pair => client.Rate().load(pair)))`. A second `load()` or `list()` on an entity with a pending request fails with `entity_busy`. You can reuse that entity once the first request settles.
 
 ## Try a currency list offline
 

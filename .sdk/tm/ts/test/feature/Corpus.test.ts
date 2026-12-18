@@ -47,7 +47,15 @@ function scriptedFetcher(res: any[]) {
       status,
       statusText: status < 400 ? 'OK' : 'ERR',
       body: 'not-used',
-      json: async () => (undefined === spec.body ? {} : spec.body),
+      json: async () => {
+        const body = spec.body ?? {}
+        if (status >= 400 || _ctx.op.name !== 'load') return body
+        if (_ctx.op.entity === 'coverage') {
+          return { base: 'EUR', quotes: null, providers: null, start_date: null, end_date: null, ...body }
+        }
+        if (_ctx.op.entity === 'currency') return { iso_code: 'EUR', name: 'Euro', ...body }
+        return body
+      },
       headers: {
         get(key: string) {
           const lower = String(key).toLowerCase()
