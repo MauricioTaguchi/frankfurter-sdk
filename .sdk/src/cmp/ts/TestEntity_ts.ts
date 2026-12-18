@@ -110,6 +110,11 @@ const TestEntity = cmp(function TestEntity(props: any) {
         const basicflow = getModelPath(model, `main.${KIT}.flow.Basic${nom(entity, 'Name')}Flow`)
 
         const dobasic = basicflow && true === basicflow.active
+        if ('rate' === entity.name && (!dobasic ||
+          !flowSteps(basicflow).some((step, i, steps) =>
+            'load' === step.o && 'list' === steps[i - 1]?.o))) {
+          throw new Error('BasicRateFlow must list rates and load a listed currency pair')
+        }
         const liveFacts = Object.fromEntries(Object.values(entity.op || {}).flatMap((op: any) =>
           (op.points || []).map((point: any) => [point.m + ' ' + point.o, boundedFacts(pointFacts(ctx$, point))])))
 
@@ -476,6 +481,26 @@ const generateLoad: OpGen = (ctx, step, index) => {
   const priorSteps = flowSteps(flow).slice(0, Number(index))
   const hasEntVar = priorSteps.some(s =>
     ['create', 'list', 'load', 'update', 'remove'].includes(s.o))
+
+  // A composite load needs the named path values from the listed record.
+  // The test transport assigns its own fixture ids when it seeds the store.
+  const parts = entity.id?.parts
+  const previous = priorSteps[priorSteps.length - 1]
+  if (parts && parts.length > 1 && previous?.o === 'list') {
+    const listRef = previous.i.ref ?? entity.name + '_ref01'
+    const list = previous.i.listvar ?? (listRef + '_list' + (previous.i.suffix ?? ''))
+    const match = parts.map(part =>
+      `${jsKey(part)}: ${jsProp(list + '[0]', part)}`).join(', ')
+    Content(`
+    // LOAD
+    assert(${list}.length > 0)
+    const ${matchvar} = { ${match} }
+    const ${datavar} = (await ${entvar}.load(${matchvar})).data()
+    assert.deepStrictEqual(${datavar}, ${list}[0])
+    assert.deepStrictEqual(${entvar}.match(), ${matchvar})
+`)
+    return
+  }
 
   // Check if srcdatavar was declared by a prior create step or by the
   // preamble bootstrap (which runs when the flow has no create step)

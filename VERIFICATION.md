@@ -6,8 +6,6 @@ Use Node.js 24 or later. No API key is required. This repository does not contai
 
 Start with [QUICKSTART.md](QUICKSTART.md) to install from source, compile, run the offline example and optionally run the separate live check. Consuming the checked-in SDK does not require regeneration. The package is not published by these verification workflows.
 
-The generation instructions and original measurements below are retained as historical evidence, not presented as a new execution.
-
 ## Versions used for the original scaffold
 
 | Component | Version |
@@ -46,7 +44,25 @@ npm ci --prefix ts
 npm test --prefix ts
 node scripts/quickstart-offline.cjs
 node --test "scripts/check-*.cjs" scripts/rate-regression.cjs
+node scripts/verify-optional-features.cjs
 ```
+
+### What the offline suites cover
+
+With Node.js 24.22.3 and npm 11.19.1, the checked-in SDK passed 237 of 249 tests. The other 12 exercise modules absent from this build. The last command above records the skipped tests by file and name, generates a temporary SDK with those modules and verifies that each test passes there. It reuses both local dependency installations and removes the temporary SDK when finished.
+
+| Module | Tests skipped in the checked-in SDK | What the temporary SDK exercises |
+| --- | ---: | --- |
+| `validate` | 4 | Rejection of invalid inputs for Coverage, Currency, Provider and Rate |
+| `timeout` | 2 | Caller cancellation and a deadline with a live signal |
+| `retry` | 3 | Cancellation with two kinds of reason and during backoff |
+| `netsim` | 1 | Cancellation during simulated latency |
+| `ratelimit` | 1 | Cancellation while waiting for a token |
+| `cost` | 1 | All 15 cost scenarios, including a cache hit and attribution across two operations |
+
+The temporary SDK passed 288 tests with zero skips. It includes `cache` for the cache-hit case. The cost fixtures use `Coverage().load()` and `Currency().load({ id: 'EUR' })` with a scripted transport. A partial run of the cost cases fails verification even if the test runner counts the group as one pass. These additional modules stay out of the distributed SDK. Neither suite contacts Frankfurter.
+
+The original [rate flow issue](REPORT.md#friction-and-recommendations) is fixed in the [project model](.sdk/model/project.aontu) and [test generator](.sdk/src/cmp/ts/TestEntity_ts.ts). The generated test lists rates, loads the first pair by `base` and `quote`, and checks the returned record and match. Generation fails if the load step disappears. The route and regression tests also check HTTP requests using simulated responses.
 
 ### Verify a fresh build
 
@@ -67,7 +83,9 @@ diff -ru --exclude=node_modules --exclude=.jostraca --exclude='*.tsbuildinfo' ts
 
 The comparisons should print nothing. They cover the guide, model, generated source, type declarations, compiled tests and JavaScript.
 
-The scaffold check answers a different question. In `.sdk/`, `npx --no-install voxgig-sdkgen doctor` compares local generator files with the original distribution. With the pinned generator it reports seven forked files and two edited templates and exits with status 1. The local changes cover the Node.js type dependency, the public reference, HTTP results, entity state and test fixtures. Review these changes before replacing the target with an upstream version. The original `BasicRateFlow` warning described in [REPORT.md](REPORT.md) still applies. The route and regression tests exercise `load()` separately.
+### Why generation still reports local changes
+
+In `.sdk/`, `npx --no-install voxgig-sdkgen doctor` compares local generator files with the original distribution. With the pinned generator it reports eight forked files and three edited templates, with zero stale, missing or outdated files. It exits with status 1. Generation reports the same 11 files under `generate-copies`. The changes cover the Node.js type dependency, public reference, HTTP results, entity state, fixtures, composite rate lookup and cost scenarios. Review them before replacing the target with an upstream version. The fresh-build comparison above checks whether these local sources reproduce the checked-in SDK.
 
 ### Optional live check
 

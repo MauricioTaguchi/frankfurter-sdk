@@ -27,6 +27,8 @@ node --test "scripts/check-*.cjs" scripts/rate-regression.cjs
 
 The tests install the built package in a temporary application and compile the guide examples with strict type checking. They also exercise the smoke assertions with synthetic responses. The quickstart uses the compiled SDK and synthetic fixtures. Unexpected fetch calls fail it. The read-only Quickstart verification workflow runs for relevant changes and on main. Read its actual result; an old green run does not validate a new commit.
 
+To exercise the skipped tests, install the generator with `npm ci --prefix .sdk` and run `node scripts/verify-optional-features.cjs` after the checks above. The [verification notes](VERIFICATION.md#what-the-offline-suites-cover) explain which modules run in the temporary SDK.
+
 ## Separate live verification
 
 ```sh
