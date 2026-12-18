@@ -48,7 +48,7 @@ const client = FrankfurterSDK.test()
 
 ### Instance Methods
 
-#### `Coverage(data?: object)`
+#### `Coverage(options?: object)`
 
 Create a new `Coverage` entity instance.
 
@@ -56,11 +56,11 @@ Create a new `Coverage` entity instance.
 
 | Name | Type | Description |
 | --- | --- | --- |
-| `data` | `object` | Initial entity data. |
+| `options` | `object` | Options for this entity instance. |
 
 **Returns:** `CoverageEntity` instance.
 
-#### `Currency(data?: object)`
+#### `Currency(options?: object)`
 
 Create a new `Currency` entity instance.
 
@@ -68,11 +68,11 @@ Create a new `Currency` entity instance.
 
 | Name | Type | Description |
 | --- | --- | --- |
-| `data` | `object` | Initial entity data. |
+| `options` | `object` | Options for this entity instance. |
 
 **Returns:** `CurrencyEntity` instance.
 
-#### `Provider(data?: object)`
+#### `Provider(options?: object)`
 
 Create a new `Provider` entity instance.
 
@@ -80,11 +80,11 @@ Create a new `Provider` entity instance.
 
 | Name | Type | Description |
 | --- | --- | --- |
-| `data` | `object` | Initial entity data. |
+| `options` | `object` | Options for this entity instance. |
 
 **Returns:** `ProviderEntity` instance.
 
-#### `Rate(data?: object)`
+#### `Rate(options?: object)`
 
 Create a new `Rate` entity instance.
 
@@ -92,7 +92,7 @@ Create a new `Rate` entity instance.
 
 | Name | Type | Description |
 | --- | --- | --- |
-| `data` | `object` | Initial entity data. |
+| `options` | `object` | Options for this entity instance. |
 
 **Returns:** `RateEntity` instance.
 

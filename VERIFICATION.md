@@ -37,19 +37,41 @@ SHA-256 of the specification:
 
 ## Regenerate and verify from this checkout
 
-These steps rewrite generated output. Use a clean worktree or preserve your changes first; they are for reproducing generation, not required for first-time consumption.
+Run the following from the repository root after installing the dependencies. Generation rewrites the TypeScript target. Make sure any work on the generator is saved first.
 
 ```sh
-cd .sdk
-npm ci
-npm run generate
-npx --no-install voxgig-sdkgen doctor
-cd ../ts
-npm ci
-npm test
-cd ..
-node scripts/smoke-live.cjs
+npm ci --prefix .sdk
+npm run generate --prefix .sdk
+npm ci --prefix ts
+npm test --prefix ts
+node scripts/quickstart-offline.cjs
+node --test "scripts/check-*.cjs" scripts/rate-regression.cjs
 ```
+
+### Verify a fresh build
+
+To check that regeneration also works without an existing target, start from a built checkout and run these commands in Bash with GNU tar and diff. The temporary directory starts with just the generator sources. The TypeScript lockfile comes from npm, so copy it in after generation.
+
+```sh
+scratch=$(mktemp -d)
+git ls-files -z .sdk | tar --null --files-from=- -cf - | tar -C "$scratch" -xf -
+npm ci --prefix "$scratch/.sdk"
+npm run generate --prefix "$scratch/.sdk"
+cp ts/package-lock.json "$scratch/ts/"
+npm ci --prefix "$scratch/ts"
+npm run build --prefix "$scratch/ts"
+cmp README.md "$scratch/README.md"
+cmp .sdk/model/sdk.json "$scratch/.sdk/model/sdk.json"
+diff -ru --exclude=node_modules --exclude=.jostraca --exclude='*.tsbuildinfo' ts "$scratch/ts"
+```
+
+The comparisons should print nothing. They cover the guide, model, generated source, type declarations, compiled tests and JavaScript.
+
+The scaffold check answers a different question. In `.sdk/`, `npx --no-install voxgig-sdkgen doctor` compares local generator files with the original distribution. With the pinned generator it reports seven forked files and two edited templates and exits with status 1. The local changes cover the Node.js type dependency, the public reference, HTTP results, entity state and test fixtures. Review these changes before replacing the target with an upstream version. The original `BasicRateFlow` warning described in [REPORT.md](REPORT.md) still applies. The route and regression tests exercise `load()` separately.
+
+### Optional live check
+
+Run `node scripts/smoke-live.cjs` from the repository root to contact Frankfurter. It compares the base, quote, observation date and value across the two routes.
 
 If your environment requires its already-configured HTTP proxy, Node 24 supports `node --use-env-proxy scripts/smoke-live.cjs`. That flag was used for the original recorded live run. Do not change proxy or TLS settings unnecessarily.
 

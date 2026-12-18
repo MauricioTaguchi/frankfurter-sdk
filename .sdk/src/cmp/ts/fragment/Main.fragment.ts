@@ -18,11 +18,11 @@ import { BaseFeature } from './feature/base/BaseFeature'
 const stdutil = new Utility()
 
 
-// A request's outcome: ok is false alone on an error with no response, so a
-// caller narrowing on it reaches the status and the data.
+// A failed HTTP response still has a status and may carry useful JSON.
 type DirectResult =
   | { ok: false, err: any, status?: undefined, headers?: undefined, data?: undefined }
-  | { ok: boolean, status: number, headers: any, data: any, err?: any }
+  | { ok: false, err: any, status: number, headers: any, data: any }
+  | { ok: true, status: number, headers: any, data: any, err?: undefined }
 
 
 class ProjectNameSDK {
@@ -235,7 +235,8 @@ class ProjectNameSDK {
       const noBody = 204 === status || 304 === status || '0' === String(contentLength)
 
       let json: any = undefined
-      let err: any = undefined
+      let err = 200 <= status && status < 300 ? undefined :
+        ctx.error('request_status', 'request: ' + status + ': ' + fetched.statusText)
       if (!noBody) {
         let text: any = undefined
         try {
@@ -254,19 +255,15 @@ class ProjectNameSDK {
           }
           err = unreadableBody(ctx, {
             status, headers, text: text ?? parseErr.text, sent: fetchdef.headers,
-            failed: 200 <= status && status < 300 ? undefined :
-              ctx.error('request_status', 'request: ' + status + ': ' + fetched.statusText),
+            failed: err,
           })
         }
       }
 
-      return {
-        ok: null == err && status >= 200 && status < 300,
-        status,
-        headers: fetched.headers,
-        data: json,
-        ...(null == err ? {} : { err: utility.clean(ctx, err) }),
-      }
+      const response = { status, headers, data: json }
+      return null == err
+        ? { ok: true, ...response }
+        : { ok: false, ...response, err: utility.clean(ctx, err) }
     }
     catch (err: any) {
       return { ok: false, err: utility.clean(ctx, abortError(ctx, err)) }
@@ -293,11 +290,7 @@ class ProjectNameSDK {
       ctrl,
     })
 
-    // Errors are read BEFORE any status check: a GraphQL parse or validation
-    // failure comes back as HTTP 400 carrying the standard { errors: [...] }
-    // body, and the raw path represents a non-2xx as { ok: false } with no
-    // err — so returning early on status would discard the server's own
-    // diagnostics, which are the only useful part of that response.
+    // Preserve GraphQL diagnostics even when an HTTP error also exists.
     const errors = null == res.data ? undefined : res.data.errors
 
     if (null != errors && Array.isArray(errors) && 0 < errors.length) {

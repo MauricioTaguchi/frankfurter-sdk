@@ -1,3 +1,4 @@
+/// <reference types="node" preserve="true" />
 import { CoverageEntity } from './entity/CoverageEntity';
 import { CurrencyEntity } from './entity/CurrencyEntity';
 import { ProviderEntity } from './entity/ProviderEntity';
@@ -17,11 +18,17 @@ type DirectResult = {
     headers?: undefined;
     data?: undefined;
 } | {
-    ok: boolean;
+    ok: false;
+    err: any;
     status: number;
     headers: any;
     data: any;
-    err?: any;
+} | {
+    ok: true;
+    status: number;
+    headers: any;
+    data: any;
+    err?: undefined;
 };
 declare class FrankfurterSDK {
     _mode: string;

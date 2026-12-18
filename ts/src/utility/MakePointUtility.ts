@@ -78,6 +78,12 @@ function makePoint(ctx: Context): Point | Error {
     for (let i = 0; i < op.points.length; i++) {
       const cand = op.points[i]
       const select = cand.select
+      // Only a single provider on this call selects a provider path. The
+      // default route accepts comma-separated keys in its providers query.
+      if ('rate' === op.entity && cand.parts.includes('{provider}')) {
+        const provider = reqselector.provider
+        if ('string' !== typeof provider || !provider.trim() || provider.includes(',')) continue
+      }
       let found = true
 
       if (selector && select.exist) {

@@ -80,7 +80,7 @@ class EntityOperation {
 
       // #PreDone-Hook
 
-      if (null != ctx.result) {
+      if (ctx.result?.ok) {
         if (null != ctx.result.resmatch) {
           this._match = ctx.result.resmatch
         }

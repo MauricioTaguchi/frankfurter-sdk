@@ -16,10 +16,10 @@ cd frankfurter-sdk
 npm ci --prefix ts
 npm test --prefix ts
 node scripts/quickstart-offline.cjs
-node --test scripts/check-rate-routes.cjs
+node --test "scripts/check-*.cjs" scripts/rate-regression.cjs
 ```
 
-After installation these checks work offline. The first script verifies a synthetic BRL record in memory. The second inspects the requests for a currency pair and returns a fixed response locally. Neither needs an API key.
+After installation the checks work offline. They use synthetic responses to verify currency pairs, provider filters and error handling. A separate test installs the local package in a temporary application and compiles the TypeScript examples.
 
 ## Quickstart
 

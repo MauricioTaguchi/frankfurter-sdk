@@ -75,6 +75,8 @@ const Main = cmp(async function Main(props: any) {
 
     File({ name: model.const.Name + 'SDK.' + target.name }, () => {
 
+      // Public declaration files expose node:util's custom inspection symbol.
+      Line('/// <reference types="node" preserve="true" />')
       Line(`// ${model.const.Name} ${target.Name} SDK\n`)
 
       List({ item: entity }, ({ item }: any) => {

@@ -6,8 +6,7 @@ on:
       - README.md
       - QUICKSTART.md
       - CONTRIBUTING.md
-      - scripts/quickstart-offline.cjs
-      - scripts/check-rate-routes.cjs
+      - scripts/*.cjs
       - .sdk/**
       - ts/**
       - .github/workflows/quickstart-check.yml
@@ -16,8 +15,7 @@ on:
       - README.md
       - QUICKSTART.md
       - CONTRIBUTING.md
-      - scripts/quickstart-offline.cjs
-      - scripts/check-rate-routes.cjs
+      - scripts/*.cjs
       - .sdk/**
       - ts/**
       - .github/workflows/quickstart-check.yml
@@ -41,5 +39,5 @@ jobs:
         run: npm test --prefix ts
       - name: Execute documented offline example
         run: node scripts/quickstart-offline.cjs
-      - name: Check the four entity test suites and the EUR/BRL route filters
-        run: node --test scripts/check-rate-routes.cjs
+      - name: Check rates, error handling, the smoke assertions and a clean TypeScript install
+        run: node --test "scripts/check-*.cjs" scripts/rate-regression.cjs
